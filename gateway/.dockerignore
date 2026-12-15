@@ -1,6 +1,0 @@
-node_modules
-*.test.mjs
-README.md
-compose.yaml
-.env
-.env.*
