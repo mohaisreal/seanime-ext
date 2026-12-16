@@ -7,7 +7,8 @@ if (url.protocol !== 'https:' || url.username || url.password || url.search || u
 const base = url.href.replace(/\/$/, '')
 const manifest = JSON.parse(readFileSync(join(__dirname, 'manifest.json'), 'utf8'))
 delete manifest.payloadURI
-manifest.payload = readFileSync(join(__dirname, 'main.ts'), 'utf8').replace('https://GATEWAY_URL_REQUIRED', base)
+delete manifest.manifestURI
+manifest.payload = readFileSync(join(__dirname, 'main.ts'), 'utf8').replace('https://api.mohaisreal.com', base)
 const output = join(__dirname, 'mangadex.json')
 writeFileSync(output, JSON.stringify(manifest, null, 2) + '\n')
 console.log(output)

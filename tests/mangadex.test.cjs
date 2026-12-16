@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { stripTypeScriptTypes } = require('node:module')
 const { readFileSync } = require('node:fs')
 const vm = require('node:vm')
-const source = stripTypeScriptTypes(readFileSync('src/MangaDex/main.ts', 'utf8').replace('https://GATEWAY_URL_REQUIRED', 'https://gateway.example'))
+const source = stripTypeScriptTypes(readFileSync('src/MangaDex/main.ts', 'utf8').replace('https://api.mohaisreal.com', 'https://gateway.example'))
 const id = '11111111-2222-3333-4444-555555555555'
 const provider = fetch => vm.runInNewContext(`${source}\nnew Provider()`, { fetch })
 const response = data => ({ ok: true, json: async () => data })

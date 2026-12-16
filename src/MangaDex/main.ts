@@ -1,7 +1,7 @@
 /// <reference path="./manga-provider.d.ts" />
 
-// Set this at build time with GATEWAY_URL; do not put credentials here.
-const MANGADEX_GATEWAY = "https://GATEWAY_URL_REQUIRED"
+// Override at build time with GATEWAY_URL; do not put credentials here.
+const MANGADEX_GATEWAY = "https://api.mohaisreal.com"
 
 class Provider {
     getSettings(): Settings { return { supportsMultiLanguage: true, supportsMultiScanlator: true } }
@@ -55,7 +55,6 @@ class Provider {
     }
 
     private async request(path: string): Promise<any> {
-        if (MANGADEX_GATEWAY.includes("GATEWAY_URL_REQUIRED")) throw new Error("MangaDex: configura la URL del gateway al generar la extensión.")
         const response = await fetch(`${MANGADEX_GATEWAY}/v1/mangadex${path}`)
         if (!response.ok) throw new Error(`MangaDex: gateway HTTP ${response.status}.`)
         const data = await response.json()

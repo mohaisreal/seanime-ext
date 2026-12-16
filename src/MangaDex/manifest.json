@@ -1,7 +1,8 @@
 {
   "id": "mangadex-gateway",
   "name": "MangaDex (Gateway)",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "manifestURI": "https://raw.githubusercontent.com/mohaisreal/seanime-ext/main/src/MangaDex/manifest.json",
   "language": "typescript",
   "type": "manga-provider",
   "description": "MangaDex mediante una instancia compartida del gateway. Créditos a MangaDex y sus grupos de traducción.",
