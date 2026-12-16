@@ -1,0 +1,18 @@
+{
+  "id": "webtoon-gateway",
+  "name": "WEBTOON (Gateway)",
+  "version": "0.1.0",
+  "manifestURI": "https://raw.githubusercontent.com/mohaisreal/seanime-ext/main/src/Webtoon/manifest.json",
+  "language": "typescript",
+  "type": "manga-provider",
+  "description": "Series y episodios públicos de WEBTOON en español e inglés mediante un gateway configurable.",
+  "author": "mohaisreal",
+  "readme": "https://github.com/mohaisreal/seanime-ext/blob/main/src/Webtoon/README.md",
+  "lang": "multi",
+  "userConfig": {
+    "requiresConfig": false,
+    "version": 1,
+    "fields": [{ "name": "gatewayUrl", "label": "URL del gateway", "type": "text", "default": "https://api.mohaisreal.com" }]
+  },
+  "payloadURI": "https://raw.githubusercontent.com/mohaisreal/seanime-ext/main/src/Webtoon/main.ts"
+}
