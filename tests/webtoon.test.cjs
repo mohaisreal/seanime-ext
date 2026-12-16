@@ -4,7 +4,7 @@ const { stripTypeScriptTypes } = require('node:module')
 const { readFileSync } = require('node:fs')
 const vm = require('node:vm')
 const code = stripTypeScriptTypes(readFileSync('src/Webtoon/main.ts', 'utf8'))
-const provider = (fetch, pref = () => 'https://proxy.example') => vm.runInNewContext(`${code}\nnew Provider()`, { fetch, URL, $getUserPreference: pref })
+const provider = (fetch, pref = () => 'https://proxy.example', URLType = URL) => vm.runInNewContext(`${code}\nnew Provider()`, { fetch, URL: URLType, $getUserPreference: pref })
 const ok = content => ({ ok: true, json: async () => ({ content, upstreamStatus: 200 }) })
 const list = 'https://www.webtoons.com/en/fantasy/tower-of-god/list?title_no=95'
 const viewer = n => `https://www.webtoons.com/en/fantasy/tower-of-god/ep-${n}/viewer?title_no=95&episode_no=${n}`
@@ -42,4 +42,21 @@ test('one-language setting performs only one search', async () => {
   await p.search({ query: 'algo' })
   assert.equal(calls.length, 1)
   assert.ok(calls[0].includes('/es/search?'))
+})
+test('repairs previously cached double-question-mark chapter IDs', async () => {
+  const calls = []
+  const p = provider(async url => { calls.push(url); return ok('<img class="_images" data-url="https://webtoon-phinf.pstatic.net/page.jpg">') })
+  const pages = await p.findChapterPages(viewer(1).replace('/viewer?', '/viewer??'))
+  assert.ok(calls[0].includes('/viewer?title_no=95&episode_no=1'))
+  assert.ok(!calls[0].includes('??'))
+  assert.equal(pages[0].headers.Referer, viewer(1))
+})
+test('chapter IDs do not depend on URL.search setter behavior in Goja', async () => {
+  class GojaStyleURL extends URL {
+    set search(value) { super.search = value.startsWith('?') ? `?${value}` : value }
+    get search() { return super.search }
+  }
+  const p = provider(async () => ok(chapter(1)), undefined, GojaStyleURL)
+  const chapters = await p.findChapters(list)
+  assert.equal(chapters[0].id, viewer(1))
 })

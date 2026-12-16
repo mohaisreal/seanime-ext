@@ -44,18 +44,18 @@ class Provider {
 
     private async chaptersImpl(id: string): Promise<ChapterDetails[]> {
         const series = this.siteUrl(id, "list")
+        const titleNo = series.searchParams.get("title_no")!
         const chapters: ChapterDetails[] = [], seen = new Set<string>()
         let lastSignature = ""
         for (let page = 1; page <= 200; page++) {
-            series.searchParams.set("page", String(page))
-            const html = await this.get(series.pathname + series.search)
+            const html = await this.get(`${series.pathname}?title_no=${titleNo}&page=${page}`)
             const found: ChapterDetails[] = []
             let repeated = false
             for (const item of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
                 if (!/\bdetail_list_link\b/.test(this.attr(item[1], "class"))) continue
                 let viewer: URL
                 try { viewer = this.siteUrl(this.attr(item[1], "href"), "viewer") } catch { continue }
-                if (viewer.searchParams.get("title_no") !== series.searchParams.get("title_no")) continue
+                if (viewer.searchParams.get("title_no") !== titleNo) continue
                 if (/\b(?:ico_lock|fast_pass|daily_pass)\b/i.test(item[2])) continue
                 const rawTitle = item[2].match(/<span\b[^>]*class=["'][^"']*\bsubj\b[^"']*["'][^>]*>([\s\S]*?)<\/span>\s*<\/span>/i)?.[1] || ""
                 const number = this.text(item[2].match(/<span\b[^>]*class=["'][^"']*\btx\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] || "").replace(/^#/, "")
@@ -83,7 +83,7 @@ class Provider {
 
     private async pagesImpl(id: string): Promise<ChapterPage[]> {
         const viewer = this.siteUrl(id, "viewer")
-        const html = await this.get(viewer.pathname + viewer.search)
+        const html = await this.get(`${viewer.pathname}?title_no=${viewer.searchParams.get("title_no")}&episode_no=${viewer.searchParams.get("episode_no")}`)
         const pages: ChapterPage[] = []
         for (const match of html.matchAll(/<img\b[^>]*>/gi)) {
             if (!/(?:^|\s)_images(?:\s|$)/.test(this.attr(match[0], "class"))) continue
@@ -96,15 +96,15 @@ class Provider {
     }
 
     private siteUrl(raw: string, type: "list" | "viewer"): URL {
-        const u = new URL(this.decode(raw), WEBTOON_ORIGIN)
+        // Repair episode IDs cached by 0.1.0/0.1.1: Goja's URL search setter
+        // can retain the leading '?' and serialize it as '??'.
+        const u = new URL(this.decode(raw).replace(/\?{2,}/g, "?"), WEBTOON_ORIGIN)
         const pattern = type === "list" ? /^\/(?:es|en)\/[a-z0-9-]+\/[a-z0-9-]+\/list$/i : /^\/(?:es|en)\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\/viewer$/i
         if (u.origin !== WEBTOON_ORIGIN || !pattern.test(u.pathname) || !/^[1-9]\d{0,8}$/.test(u.searchParams.get("title_no") || "")) throw new Error("WEBTOON: enlace inválido.")
         const title = u.searchParams.get("title_no")!
         const episode = u.searchParams.get("episode_no")
         if (type === "viewer" && !/^[1-9]\d{0,8}$/.test(episode || "")) throw new Error("WEBTOON: episodio inválido.")
-        u.search = `?title_no=${title}` + (type === "viewer" ? `&episode_no=${episode}` : "")
-        u.hash = ""
-        return u
+        return new URL(`${WEBTOON_ORIGIN}${u.pathname}?title_no=${title}` + (type === "viewer" ? `&episode_no=${episode}` : ""))
     }
 
     private async get(path: string): Promise<string> {
