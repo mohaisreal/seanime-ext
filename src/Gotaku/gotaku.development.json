@@ -1,0 +1,14 @@
+{
+  "id": "gotaku",
+  "name": "Gotaku (desarrollo)",
+  "version": "0.1.0",
+  "manifestURI": "",
+  "language": "typescript",
+  "type": "onlinestream-provider",
+  "description": "Anime de Gotaku con subtítulos integrados o doblaje.",
+  "author": "mohaisreal",
+  "website": "https://gotaku.to/",
+  "lang": "en",
+  "payloadURI": "D:/seanime-ext/src/Gotaku/main.ts",
+  "isDevelopment": true
+}
