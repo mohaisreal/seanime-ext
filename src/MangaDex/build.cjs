@@ -6,6 +6,7 @@ const url = new URL(value)
 if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error('GATEWAY_URL must be an HTTPS URL without credentials, query or fragment')
 const base = url.href.replace(/\/$/, '')
 const manifest = JSON.parse(readFileSync(join(__dirname, 'manifest.json'), 'utf8'))
+manifest.userConfig.fields.find(field => field.name === 'gatewayUrl').default = base
 delete manifest.payloadURI
 delete manifest.manifestURI
 manifest.payload = readFileSync(join(__dirname, 'main.ts'), 'utf8').replace('https://api.mohaisreal.com', base)

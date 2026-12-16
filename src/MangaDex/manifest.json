@@ -1,12 +1,17 @@
 {
   "id": "mangadex-gateway",
   "name": "MangaDex (Gateway)",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "manifestURI": "https://raw.githubusercontent.com/mohaisreal/seanime-ext/main/src/MangaDex/manifest.json",
   "language": "typescript",
   "type": "manga-provider",
   "description": "MangaDex mediante una instancia compartida del gateway. Créditos a MangaDex y sus grupos de traducción.",
   "author": "mohaisreal",
   "lang": "multi",
+  "userConfig": {
+    "requiresConfig": false,
+    "version": 1,
+    "fields": [{ "name": "gatewayUrl", "label": "URL del gateway", "type": "text", "default": "https://api.mohaisreal.com" }]
+  },
   "payloadURI": "https://raw.githubusercontent.com/mohaisreal/seanime-ext/main/src/MangaDex/main.ts"
 }

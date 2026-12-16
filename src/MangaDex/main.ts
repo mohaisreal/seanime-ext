@@ -1,6 +1,6 @@
 /// <reference path="./manga-provider.d.ts" />
 
-// Override at build time with GATEWAY_URL; do not put credentials here.
+// Used when the preference has not yet been saved.
 const MANGADEX_GATEWAY = "https://api.mohaisreal.com"
 
 class Provider {
@@ -55,7 +55,13 @@ class Provider {
     }
 
     private async request(path: string): Promise<any> {
-        const response = await fetch(`${MANGADEX_GATEWAY}/v1/mangadex${path}`)
+        const configured = typeof $getUserPreference === "function" ? $getUserPreference("gatewayUrl") : undefined
+        const value = typeof configured === "string" && configured.trim() ? configured.trim() : MANGADEX_GATEWAY
+        let parsed: URL
+        try { parsed = new URL(value) } catch { throw new Error("MangaDex: URL del gateway inválida en la configuración.") }
+        if (!/^https?:$/.test(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error("MangaDex: usa una URL HTTP(S) sin credenciales, consulta ni fragmento.")
+        const base = parsed.href.replace(/\/+$/, "")
+        const response = await fetch(`${base}/v1/mangadex${path}`)
         if (!response.ok) throw new Error(`MangaDex: gateway HTTP ${response.status}.`)
         const data = await response.json()
         if (data.result === "error" || data.error) throw new Error(`MangaDex: ${data.error || "error de la API"}`)

@@ -3,3 +3,4 @@ declare type ChapterDetails = { id: string; url: string; title?: string; chapter
 declare type ChapterPage = { url: string; index: number; headers: Record<string, string> }
 declare type QueryOptions = { query: string; year?: number }
 declare type Settings = { supportsMultiLanguage: boolean; supportsMultiScanlator: boolean }
+declare function $getUserPreference(key: string): string | undefined
