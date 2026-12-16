@@ -23,9 +23,18 @@ class Provider {
     async findChapters(id: string): Promise<ChapterDetails[]> {
         this.checkId(id)
         const chapters: ChapterDetails[] = []
-        for (let offset = 0; ; offset += 100) {
+        let pageSize = 500
+        for (let offset = 0; ; offset += pageSize) {
             if (offset > 10000) throw new Error("MangaDex: demasiados capítulos para recuperar.")
-            const data = await this.request(`/manga/${id}/feed?limit=100&offset=${offset}&includes%5B%5D=scanlation_group&order%5Bchapter%5D=asc&includeExternalUrl=0&includeEmptyPages=0`)
+            const pagePath = () => `/manga/${id}/feed?limit=${pageSize}&offset=${offset}&includes%5B%5D=scanlation_group&order%5Bchapter%5D=asc&includeExternalUrl=0&includeEmptyPages=0`
+            let data: any
+            try { data = await this.request(pagePath()) }
+            catch (error) {
+                // Older gateway releases cap feed requests at 100.
+                if (offset !== 0 || !String(error).includes("gateway HTTP 400")) throw error
+                pageSize = 100
+                data = await this.request(pagePath())
+            }
             if (!Array.isArray(data.data) || !Number.isInteger(data.total)) throw new Error("MangaDex: paginación inválida.")
             for (const item of data.data) {
                 const attr = item.attributes || {}, number = attr.chapter || "0"

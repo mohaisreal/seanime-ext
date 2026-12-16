@@ -29,3 +29,28 @@ test('gateway preference overrides the default and rejects malformed values', as
   assert.ok(calls[1].startsWith('https://gateway.example/v1/mangadex/'))
   await assert.rejects(provider(fetch, () => 'https://user:pass@example.com/').search({ query: 'Title' }), /sin credenciales/)
 })
+test('chapter pagination requests 500 at a time and returns every page in order', async () => {
+  const calls = []
+  const p = provider(async url => {
+    calls.push(url)
+    const offset = Number(new URL(url).searchParams.get('offset'))
+    const count = offset === 0 ? 500 : 1
+    return response({ total: 501, data: Array.from({ length: count }, (_, n) => ({ id: `${offset + n}`, attributes: { chapter: `${offset + n}` }, relationships: [] })) })
+  })
+  const chapters = await p.findChapters(id)
+  assert.equal(chapters.length, 501)
+  assert.equal(chapters[500].chapter, '500')
+  assert.equal(calls.length, 2)
+  assert.ok(calls[0].includes('limit=500&offset=0'))
+  assert.ok(calls[1].includes('limit=500&offset=500'))
+})
+test('older gateways fall back to 100 chapters per request', async () => {
+  const calls = []
+  const p = provider(async url => {
+    calls.push(url)
+    if (url.includes('limit=500')) return { ok: false, status: 400 }
+    return response({ total: 1, data: [{ id, attributes: { chapter: '1' }, relationships: [] }] })
+  })
+  assert.equal((await p.findChapters(id)).length, 1)
+  assert.ok(calls[1].includes('limit=100&offset=0'))
+})
