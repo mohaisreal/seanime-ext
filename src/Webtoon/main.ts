@@ -20,7 +20,9 @@ class Provider {
         const query = (opts.query || "").trim()
         if (!query) return []
         const results: SearchResult[] = [], seen = new Set<string>(), errors: string[] = []
-        for (const language of ["es", "en"]) {
+        const selected = typeof $getUserPreference === "function" ? $getUserPreference("searchLanguage") : undefined
+        const languages = selected === "es" || selected === "en" ? [selected] : ["es", "en"]
+        for (const language of languages) {
             try {
                 const html = await this.get(`/${language}/search?keyword=${encodeURIComponent(query)}`)
                 for (const item of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
@@ -36,7 +38,7 @@ class Provider {
                 }
             } catch (error) { errors.push(`${language}: ${String(error)}`) }
         }
-        if (errors.length === 2) throw new Error(`WEBTOON: no se pudo buscar. ${errors.join("; ")}`)
+        if (errors.length === languages.length) throw new Error(`WEBTOON: no se pudo buscar. ${errors.join("; ")}`)
         return results
     }
 

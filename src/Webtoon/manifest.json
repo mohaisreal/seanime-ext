@@ -1,7 +1,7 @@
 {
   "id": "webtoon-gateway",
   "name": "WEBTOON (Gateway)",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "manifestURI": "https://raw.githubusercontent.com/mohaisreal/seanime-ext/main/src/Webtoon/manifest.json",
   "language": "typescript",
   "type": "manga-provider",
@@ -11,8 +11,15 @@
   "lang": "multi",
   "userConfig": {
     "requiresConfig": false,
-    "version": 1,
-    "fields": [{ "name": "gatewayUrl", "label": "URL del gateway", "type": "text", "default": "https://api.mohaisreal.com" }]
+    "version": 2,
+    "fields": [
+      { "name": "gatewayUrl", "label": "URL del gateway", "type": "text", "default": "https://api.mohaisreal.com" },
+      { "name": "searchLanguage", "label": "Idiomas de búsqueda", "type": "select", "default": "both", "options": [
+        { "label": "Español e inglés", "value": "both" },
+        { "label": "Solo español", "value": "es" },
+        { "label": "Solo inglés", "value": "en" }
+      ] }
+    ]
   },
   "payloadURI": "https://raw.githubusercontent.com/mohaisreal/seanime-ext/main/src/Webtoon/main.ts"
 }

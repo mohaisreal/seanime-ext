@@ -1,6 +1,6 @@
 # WEBTOON (Gateway)
 
-Proveedor de manga para Seanime que busca series públicas en español e inglés en WEBTOON, obtiene sus episodios y muestra las imágenes públicas mediante el proxy de imágenes de Seanime. Los resultados incluyen `[ES]` o `[EN]` para identificar el idioma; cada edición se selecciona por separado. El campo **URL del gateway** de la configuración permite usar una instancia propia. Por defecto utiliza `https://api.mohaisreal.com`.
+Proveedor de manga para Seanime que busca series públicas en español e inglés en WEBTOON, obtiene sus episodios y muestra las imágenes públicas mediante el proxy de imágenes de Seanime. Los resultados incluyen `[ES]` o `[EN]` para identificar el idioma; cada edición se selecciona por separado. La configuración permite buscar en ambos idiomas o elegir solo uno, reduciendo las búsquedas. El campo **URL del gateway** permite usar una instancia propia. Por defecto utiliza `https://api.mohaisreal.com`.
 
 Instala el manifiesto desde:
 

@@ -36,3 +36,10 @@ test('images use only reader images, preserve referer, and fail clearly for lock
   await assert.rejects(provider(async () => ok('no public pages')).findChapterPages(viewer(1)), /no está disponible públicamente/)
   await assert.rejects(p.findChapterPages('http://127.0.0.1/en/fantasy/test/ep/viewer?title_no=1&episode_no=1'), /inválido/)
 })
+test('one-language setting performs only one search', async () => {
+  const calls = []
+  const p = provider(async url => { calls.push(url); return ok('') }, key => key === 'searchLanguage' ? 'es' : 'https://proxy.example')
+  await p.search({ query: 'algo' })
+  assert.equal(calls.length, 1)
+  assert.ok(calls[0].includes('/es/search?'))
+})
