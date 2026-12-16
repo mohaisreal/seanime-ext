@@ -55,7 +55,9 @@ class Provider {
         if (!/^https:\/\/[^/]+$/i.test(data.baseUrl || "") || !/^[a-f0-9]+$/i.test(data.chapter?.hash || "") || !Array.isArray(data.chapter?.data)) throw new Error("MangaDex: respuesta de imágenes inválida.")
         return data.chapter.data.map((filename: string, index: number) => {
             if (!/^[a-z0-9._-]+$/i.test(filename)) throw new Error("MangaDex: nombre de página inválido.")
-            return { url: `${data.baseUrl}/data/${data.chapter.hash}/${filename}`, index, headers: {} }
+            // Non-empty headers tell Seanime to use its image proxy; direct
+            // webview requests can be rejected or replaced by the image CDN.
+            return { url: `${data.baseUrl}/data/${data.chapter.hash}/${filename}`, index, headers: { Referer: "https://mangadex.org/" } }
         })
     }
 

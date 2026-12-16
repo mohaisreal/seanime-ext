@@ -18,6 +18,7 @@ test('chapter pages use the temporary MangaDex at-home URL', async () => {
   const p = provider(async () => response({ baseUrl: 'https://example.org', chapter: { hash: 'aabb', data: ['1-abc.jpg'] } }))
   const pages = await p.findChapterPages(id)
   assert.equal(pages[0].url, 'https://example.org/data/aabb/1-abc.jpg')
+  assert.equal(pages[0].headers.Referer, 'https://mangadex.org/')
   await assert.rejects(p.findChapterPages('../secret'), /inválido/)
 })
 test('gateway preference overrides the default and rejects malformed values', async () => {
