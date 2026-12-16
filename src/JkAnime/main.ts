@@ -6,7 +6,7 @@ class Provider {
 
     getSettings(): Settings {
         return {
-            episodeServers: ["JK", "Desu", "Okru", "YourUpload", "StreamWish", "DoodStream", "FileMoon", "Voe"],
+            episodeServers: ["Desu", "Tengu", "Magi", "Desuka", "JK", "Okru", "YourUpload", "StreamWish", "DoodStream", "FileMoon", "Voe"],
             supportsDub: false,
         }
     }
@@ -210,37 +210,35 @@ class Provider {
         return "JK"
     }
 
-    /**
-     * Extracts all player iframe/embed URLs from an episode page's HTML,
-     * keyed by server name. Only the first URL per server is kept.
-     *
-     * Two passes are attempted:
-     *  1. JS object literals — `"url":"https://..."` or `"src":"https://..."` —
-     *     which is how JKAnime typically inlines player config.
-     *  2. Plain `<iframe src="...">` tags as a fallback for older page layouts.
-     */
-    private _extractPlayerUrls(html: string): Record<string, string> {
-        const map: Record<string, string> = {}
-
-        const jsPattern = /["'](?:url|src)["']\s*:\s*["'](https?:\/\/[^"'\s]+)["']/g
-        for (const [, url] of html.matchAll(jsPattern)) {
-            const name = this._serverName(url)
-            if (!(name in map)) map[name] = url
+    /** Match the site's server buttons to the indexed video iframe assignments. */
+    private _extractPlayerUrls(html: string): Record<string, string[]> {
+        const map: Record<string, string[]> = {}
+        const add = (name: string, url: string) => {
+            url = url.replace(/&amp;/g, "&")
+            if (!/^https?:\/\//i.test(url) || /['"<>\s]/.test(url)) return
+            if (!map[name]) map[name] = []
+            if (!map[name].includes(url)) map[name].push(url)
         }
-
-        if (Object.keys(map).length === 0) {
-            for (const [, url] of html.matchAll(/<iframe[^>]+src="(https?:\/\/[^"]+)"/g)) {
-                const name = this._serverName(url)
-                if (!(name in map)) map[name] = url
-            }
+        const labels: Record<string, string> = {}
+        for (const [, attrs, text] of html.matchAll(/<a\b([^>]*)>([^<]*)<\/a>/gi)) {
+            if (!/\bclass\s*=\s*["'][^"']*\bservers\b/i.test(attrs)) continue
+            const index = attrs.match(/\bdata-id\s*=\s*["'](\d+)["']/i)?.[1]
+            if (index) labels[index] = text.trim()
         }
-
+        for (const [, index, url] of html.matchAll(/video\s*\[\s*(\d+)\s*\]\s*=\s*["']<iframe\b[^>]*?\bsrc\s*=\s*["'](https?:\/\/[^"']+)["']/gi)) {
+            add(labels[index] || this._serverName(url), url)
+        }
+        // Older layouts may embed players directly or in a JSON configuration.
+        for (const [, url] of html.matchAll(/["'](?:url|src)["']\s*:\s*["'](https?:\/\/[^"'\s]+)["']/g)) add(this._serverName(url), url)
+        for (const [, url] of html.matchAll(/<iframe\b[^>]*?\bsrc\s*=\s*["'](https?:\/\/[^"']+)["']/gi)) {
+            if (!Object.values(map).some(urls => urls.includes(url.replace(/&amp;/g, "&")))) add(this._serverName(url), url)
+        }
         return map
     }
 
     /**
      * Fetches a player embed page and extracts the direct stream URL.
-     * Checks for Zilla Networks HLS streams first, then generic .m3u8, then .mp4.
+     * Checks for direct .m3u8 and .mp4 URLs.
      * Returns null if no recognisable stream URL is found.
      */
     private async _resolveStream(playerUrl: string): Promise<VideoSource | null> {
@@ -249,13 +247,9 @@ class Provider {
             headers: { "Referer": this.baseUrl + "/" },
         })
 
-        if (!res.ok) return null
+        if (!res.ok) throw new Error(`HTTP ${res.status} al cargar el reproductor`)
 
         const html = await res.text()
-
-        // Zilla Networks CDN — used by JKAnime's own player.
-        const zillaMatch = html.match(/["'`](https?:\/\/player\.zilla-networks\.com\/[^"'`\s]+)[`'"]/)
-        if (zillaMatch) return { url: zillaMatch[1], type: "m3u8", quality: "default", subtitles: [] }
 
         const m3u8Match = html.match(/["'`](https?:\/\/[^"'`\s]+\.m3u8[^"'`\s]*)[`'"]/)
         if (m3u8Match) return { url: m3u8Match[1], type: "m3u8", quality: "default", subtitles: [] }
@@ -266,33 +260,29 @@ class Provider {
         return null
     }
 
-    /**
-     * Resolves the video source for a specific episode + server combination.
-     * Falls back to the JK server, then to whatever is available, if the
-     * requested server is not found on the page.
-     */
     async findEpisodeServer(episode: EpisodeDetails, server: string): Promise<EpisodeServer> {
         const res = await fetch(episode.url, { credentials: "include" })
-        if (!res.ok) return { server, headers: {}, videoSources: [] }
+        if (!res.ok) throw new Error(`JKAnime: no se pudo cargar el episodio (HTTP ${res.status})`)
 
-        const html = await res.text()
-        const playerMap = this._extractPlayerUrls(html)
+        const playerMap = this._extractPlayerUrls(await res.text())
+        const preferred = playerMap[server] || []
+        const candidates = [...preferred, ...Object.values(playerMap).flat().filter(url => !preferred.includes(url))]
+        if (!candidates.length) throw new Error(`JKAnime: no se encontraron reproductores para el episodio ${episode.number}`)
 
-        if (Object.keys(playerMap).length === 0) {
-            return { server, headers: {}, videoSources: [] }
+        const errors: string[] = []
+        for (const playerUrl of candidates) {
+            try {
+                const source = await this._resolveStream(playerUrl)
+                if (source) return {
+                    server,
+                    headers: { "Referer": this.baseUrl + "/", "Origin": this.baseUrl },
+                    videoSources: [source],
+                }
+                errors.push("fuente de vídeo no encontrada")
+            } catch (error) {
+                errors.push(String(error))
+            }
         }
-
-        // Prefer the requested server; fall back to JK, then to the first available.
-        const playerUrl = playerMap[server] ?? playerMap["JK"] ?? Object.values(playerMap)[0]
-        const source = await this._resolveStream(playerUrl)
-
-        return {
-            server,
-            headers: {
-                "Referer": "https://jkanime.net/",
-                "Origin": "https://jkanime.net",
-            },
-            videoSources: source ? [source] : [],
-        }
+        throw new Error(`JKAnime: no se pudo resolver el vídeo de ${server} (${errors.join("; ")})`)
     }
 }
