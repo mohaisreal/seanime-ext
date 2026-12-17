@@ -1,11 +1,11 @@
 {
   "id": "gotaku",
-  "name": "Gotaku (desarrollo)",
+  "name": "Gotaku (development)",
   "version": "0.1.0",
   "manifestURI": "",
   "language": "typescript",
   "type": "onlinestream-provider",
-  "description": "Anime de Gotaku con subtítulos integrados o doblaje.",
+  "description": "Watch anime on Gotaku with built-in English subtitles or dubbed audio, where available.",
   "author": "mohaisreal",
   "website": "https://gotaku.to/",
   "lang": "en",

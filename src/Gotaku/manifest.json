@@ -5,7 +5,7 @@
   "manifestURI": "https://raw.githubusercontent.com/mohaisreal/seanime-ext/main/src/Gotaku/manifest.json",
   "language": "typescript",
   "type": "onlinestream-provider",
-  "description": "Anime de Gotaku con subtítulos integrados en inglés o doblaje, según disponibilidad.",
+  "description": "Watch anime on Gotaku with built-in English subtitles or dubbed audio, where available.",
   "author": "mohaisreal",
   "website": "https://gotaku.to/",
   "icon": "https://raw.githubusercontent.com/mohaisreal/seanime-ext/main/src/Gotaku/icon.png",

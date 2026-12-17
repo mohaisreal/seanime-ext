@@ -1491,7 +1491,7 @@ var __gotaku = (() => {
         `${this.baseUrl}/api/v1/titles?q=${encodeURIComponent(opts.query)}&limit=48`,
         { headers: { Accept: "application/json" } }
       );
-      if (!res.ok) throw `Gotaku: b\xFAsqueda fallida (HTTP ${res.status})`;
+      if (!res.ok) throw `Gotaku: search failed (HTTP ${res.status})`;
       const json = res.json();
       return (json.data || []).filter(
         (t) => /^[a-z0-9]+$/i.test(t.id) && typeof t.name === "string" && (opts.dub ? (t.episodes?.latest_dub || 0) > 0 : (t.episodes?.latest_sub || 0) > 0)
@@ -1505,7 +1505,7 @@ var __gotaku = (() => {
     async findEpisodes(id) {
       const [titleId, mode] = id.split("::");
       if (!/^[a-z0-9]+$/i.test(titleId) || !["sub", "dub"].includes(mode))
-        throw "Gotaku: identificador inv\xE1lido";
+        throw "Gotaku: invalid identifier";
       const json = await this.sealed(`/titles/${titleId}/episodes`);
       return (json.data || []).filter(
         (ep) => /^[a-z0-9]+$/i.test(ep.id) && (mode === "dub" ? ep.dub : ep.sub) && Number.isInteger(ep.number) && ep.number > 0
@@ -1519,23 +1519,23 @@ var __gotaku = (() => {
     async findEpisodeServer(ep, server) {
       const [id, mode] = ep.id.split("::");
       if (!/^[a-z0-9]+$/i.test(id) || !["sub", "dub"].includes(mode))
-        throw "Gotaku: episodio inv\xE1lido";
+        throw "Gotaku: invalid episode";
       if (server && !["default", "Gotaku 1", "Gotaku 2"].includes(server))
-        throw "Gotaku: servidor desconocido";
+        throw "Gotaku: unknown server";
       const chosen = server === "Gotaku 2" ? "2" : "1";
       const embed = await this.sealed(
         `/episodes/${id}/embed`,
         `type=${mode === "dub" ? "dub" : "hard_sub"}&server=${chosen}`
       );
       if (!/^https:\/\/gotakuplay\.nl\/embed\//.test(embed.data.url))
-        throw "Gotaku: reproductor desconocido";
+        throw "Gotaku: unknown player";
       const page = await fetch(embed.data.url, {
         headers: { Referer: this.baseUrl + "/" }
       });
-      if (!page.ok) throw `Gotaku: reproductor HTTP ${page.status}`;
+      if (!page.ok) throw `Gotaku: player HTTP ${page.status}`;
       const html = page.text(), base = html.match(/data-manifest-base="([^"]+)"/)?.[1], stamp = html.match(/data-manifest-stamp="([^"]+)"/)?.[1];
       if (!base || !stamp || !/^https:\/\/gotakuplay\.nl\/embed\/\d+\/manifest$/.test(base))
-        throw "Gotaku: no se encontr\xF3 el manifiesto";
+        throw "Gotaku: manifest not found";
       const nonce = randomBytes(16), iv = randomBytes(12);
       const payload = strToU8(
         JSON.stringify({
@@ -1549,7 +1549,7 @@ var __gotaku = (() => {
       const res = await fetch(`${base}/${token}`, {
         headers: { Accept: "text/plain", Referer: embed.data.url }
       });
-      if (!res.ok) throw `Gotaku: manifiesto HTTP ${res.status}`;
+      if (!res.ok) throw `Gotaku: manifest HTTP ${res.status}`;
       const sealed = b64decode(res.text().trim()), key = hkdf(sha256, playerKey, nonce, strToU8("manifest-resp|v1"), 32);
       let manifest;
       try {
@@ -1557,7 +1557,7 @@ var __gotaku = (() => {
           strFromU8(gcm(key, sealed.slice(0, 12)).decrypt(sealed.slice(12)))
         );
       } catch (e) {
-        throw `Gotaku: no se pudo descifrar el manifiesto: ${String(e)}`;
+        throw `Gotaku: failed to decrypt manifest: ${String(e)}`;
       }
       const source = manifest.remoteSource;
       const hosts = [
@@ -1567,7 +1567,7 @@ var __gotaku = (() => {
       if (typeof source !== "string" || !/^https:\/\/[a-z0-9.-]+(?::443)?\//i.test(source) || !hosts.some(
         (host) => typeof host === "string" && /^https:\/\/[a-z0-9.-]+(?::443)?$/i.test(host) && source.startsWith(host + "/")
       ))
-        throw "Gotaku: el servidor no ofrece una fuente compatible";
+        throw "Gotaku: server does not provide a compatible source";
       return {
         server: `Gotaku ${chosen}`,
         headers: {},
@@ -1584,15 +1584,15 @@ var __gotaku = (() => {
     async sealed(path, query = "") {
       if (!this.seal) {
         const home = await fetch(this.baseUrl);
-        if (!home.ok) throw `Gotaku: portada HTTP ${home.status}`;
+        if (!home.ok) throw `Gotaku: homepage HTTP ${home.status}`;
         const script = home.text().match(/<script\s+type="module"\s+src="([^"]+)"/);
-        if (!script) throw "Gotaku: m\xF3dulo no encontrado";
+        if (!script) throw "Gotaku: module not found";
         const js = await fetch(`${this.baseUrl}${script[1]}`);
-        if (!js.ok) throw `Gotaku: m\xF3dulo HTTP ${js.status}`;
+        if (!js.ok) throw `Gotaku: module HTTP ${js.status}`;
         const match = js.text().match(
           /(?:var|let|const)\s+\w+\s*=\s*(\[\s*\d+\s*,\s*\[[\d,\s]+\]\s*,\s*\[[\d,\s]+\]\s*\])/
         );
-        if (!match) throw "Gotaku: clave de API no encontrada";
+        if (!match) throw "Gotaku: API key not found";
         const [version, a, b] = JSON.parse(match[1]);
         const material = new Uint8Array(
           a.map((x, i) => x ^ b[i])
@@ -1614,10 +1614,10 @@ var __gotaku = (() => {
       );
       if (!res.ok) throw `Gotaku: API HTTP ${res.status}`;
       if (!Array.isArray(res.body) || res.body.length > 4 * 1024 * 1024)
-        throw "Gotaku: respuesta de API demasiado grande o inv\xE1lida";
+        throw "Gotaku: API response is too large or invalid";
       const bytes = new Uint8Array(res.body);
       if (bytes.length <= 29 || bytes[0] !== this.seal.version)
-        throw "Gotaku: respuesta cifrada inv\xE1lida";
+        throw "Gotaku: invalid encrypted response";
       try {
         return JSON.parse(
           strFromU8(
@@ -1628,7 +1628,7 @@ var __gotaku = (() => {
           )
         );
       } catch (e) {
-        throw `Gotaku: no se pudo descifrar la API: ${String(e)}`;
+        throw `Gotaku: failed to decrypt API response: ${String(e)}`;
       }
     }
   };

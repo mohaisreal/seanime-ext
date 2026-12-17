@@ -34,7 +34,7 @@ async function main() {
       const playlist = await fetch(stream.videoSources[0].url, { signal: AbortSignal.timeout(30000) })
       assert.ok(playlist.ok, `Playlist HTTP ${playlist.status}`)
       assert.match(await playlist.text(), /^#EXTM3U/)
-      console.log(`OK ${mode}: ${episodes.length} episodios; ${server} entrega HLS`)
+      console.log(`OK ${mode}: ${episodes.length} episodes; ${server} returns HLS`)
     }
   }
 }

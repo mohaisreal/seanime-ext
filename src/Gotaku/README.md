@@ -1,21 +1,21 @@
-# Gotaku para Seanime
+# Gotaku for Seanime
 
-Proveedor de anime de Gotaku. Con el doblaje desactivado solicita la versión original con subtítulos integrados en inglés; con el doblaje activado solicita la pista doblada disponible. No añade pistas externas. Incluye los dos servidores del sitio.
+An anime streaming provider for Gotaku. With dub disabled, it requests the original audio with built-in English subtitles. With dub enabled, it requests the available dubbed audio. The provider does not add external subtitle tracks and supports both site servers.
 
-## Instalación
+## Installation
 
-En Seanime, abre **Extensions → Add extensions** e introduce la URL del manifiesto:
+In Seanime, open **Extensions → Add extensions** and enter the manifest URL:
 
 https://raw.githubusercontent.com/mohaisreal/seanime-ext/main/src/Gotaku/manifest.json
 
-No es necesario instalar ni iniciar ningún servicio adicional. Para desarrollo local, el manifiesto `gotaku.development.json` apunta a `D:/seanime-ext/src/Gotaku/main.ts`.
+No additional services or dependencies are required. For local development, `gotaku.development.json` points to `D:/seanime-ext/src/Gotaku/main.ts`.
 
-## Comprobaciones y límites
+## Validation and limitations
 
-Se han probado la búsqueda, los episodios y los servidores en el Playground de Seanime. En la interfaz de Seanime, el episodio 1 de Naruto se reprodujo en los modos subtitulado y doblado; en la versión original se observaron subtítulos integrados en inglés.
+Search, episode lists and both servers have been tested in Seanime's Playground. In Seanime's interface, Naruto episode 1 played in both subtitled and dubbed modes; built-in English subtitles were observed in the original-audio version.
 
-Gotaku entrega segmentos con extensiones de archivo atípicas. FFmpeg 9.1 necesitó `-allowed_extensions ALL -allowed_segment_extensions ALL -extension_picky 0` para reproducirlos; otros reproductores basados en FFmpeg pueden tener la misma restricción. Las fuentes y la clave pública del reproductor pueden cambiar cuando Gotaku actualice su página.
+Gotaku serves segments with unusual file extensions. FFmpeg 9.1 required `-allowed_extensions ALL -allowed_segment_extensions ALL -extension_picky 0` to play them; other FFmpeg-based players may have the same restriction. The sources and the player's public key may change when Gotaku updates its site.
 
-## Desarrollo
+## Development
 
-`provider.ts` contiene el proveedor y `main.ts` es el archivo autocontenido que carga Seanime. Para regenerarlo después de editar el código: `npm ci` y `npm run build` en esta carpeta. Las dependencias se incorporan al archivo generado y solo son necesarias para compilar; sus licencias están en `THIRD_PARTY_LICENSES.txt`.
+`provider.ts` contains the provider and `main.ts` is the self-contained file loaded by Seanime. After editing the source, run `npm ci` and `npm run build` in this directory. Dependencies are bundled into the generated file and are only needed for building; their licenses are in `THIRD_PARTY_LICENSES.txt`.
